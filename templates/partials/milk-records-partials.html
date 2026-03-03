@@ -1,0 +1,29 @@
+<table class="table table-striped" id="milk-record-table">
+    <thead class="table-dark">
+        <tr>
+            <th scope="col">Quantity (L)</th>
+            <th scope="col">Rate (₹)</th>
+            <th scope="col">Total Cost (₹)</th>
+            <th scope="col" class="text-end">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <!-- Example record row -->
+        {% for milk_record in milk_records %}
+        <tr>
+            <td>{{milk_record.quantity}}</td>
+            <td>{{milk_record.rate}}</td>
+            <td>{{milk_record.cost}}</td>
+            <td class="text-end">
+                <button class="btn btn-primary btn-sm">Update</button>
+                <button class="btn btn-danger btn-sm">Delete</button>
+            </td>
+        </tr>
+        {% endfor %}
+        <!-- Add more rows dynamically later -->
+    </tbody>
+</table>
+
+<div class="card-body">
+    <h4>Total Cost of All Records: ₹{{total_cost}}</h4>
+</div>
