@@ -1,29 +1,89 @@
-<table class="table table-striped" id="milk-record-table">
+<!-- Wrapper for HTMX swaps -->
+<div id="milk-record-wrapper">
+  <table class="table table-striped" id="milk-record-table">
     <thead class="table-dark">
-        <tr>
-            <th scope="col">Quantity (L)</th>
-            <th scope="col">Rate (₹)</th>
-            <th scope="col">Total Cost (₹)</th>
-            <th scope="col" class="text-end">Actions</th>
-        </tr>
+      <tr>
+        <th scope="col">Quantity (L)</th>
+        <th scope="col">Rate (₹)</th>
+        <th scope="col">Total Cost (₹)</th>
+        <th scope="col" class="text-end">Actions</th>
+      </tr>
     </thead>
     <tbody>
-        <!-- Example record row -->
-        {% for milk_record in milk_records %}
-        <tr>
-            <td>{{milk_record.quantity}}</td>
-            <td>{{milk_record.rate}}</td>
-            <td>{{milk_record.cost}}</td>
-            <td class="text-end">
-                <button class="btn btn-primary btn-sm">Update</button>
-                <button class="btn btn-danger btn-sm">Delete</button>
-            </td>
-        </tr>
-        {% endfor %}
-        <!-- Add more rows dynamically later -->
-    </tbody>
-</table>
+      {% for milk_record in milk_records %}
+      <tr>
+        <td>{{ milk_record.quantity }}</td>
+        <td>{{ milk_record.rate }}</td>
+        <td>{{ milk_record.cost }}</td>
+        <td class="text-end">
+          <!-- Button triggers modal -->
+          <button type="button" class="btn btn-primary me-2"
+                  data-bs-toggle="modal"
+                  data-bs-target="#UpdateMilkRecordModal{{ milk_record.id }}">
+            Update
+          </button>
 
-<div class="card-body">
-    <h4>Total Cost of All Records: ₹{{total_cost}}</h4>
+          <form method="post" action='{% url "delete-milk-record" milk_record.id %}' style='display: inline'>
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+          </form>
+
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="card-body">
+    <h4>Total Cost of All Records: ₹{{ total_cost }}</h4>
+  </div>
 </div>
+
+<!-- Render modals OUTSIDE the HTMX swap target -->
+{% for milk_record in milk_records %}
+<div class="modal fade" id="UpdateMilkRecordModal{{ milk_record.id }}"
+     tabindex="-1"
+     aria-labelledby="UpdateMilkRecordLabel{{ milk_record.id }}"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5"
+            id="UpdateMilkRecordLabel{{ milk_record.id }}">
+          Update Milk Record
+        </h1>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form method="post"
+              hx-post="{% url 'update-milk-record' milk_record.id %}"
+              hx-target="#milk-record-wrapper"
+              hx-swap="innerHTML">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="quantity{{ milk_record.id }}" class="form-label">Quantity:</label>
+            <input type="number" class="form-control"
+                   id="quantity{{ milk_record.id }}"
+                   name="quantity"
+                   value="{{ milk_record.quantity }}" />
+          </div>
+          <div class="mb-3">
+            <label for="rate{{ milk_record.id }}" class="form-label">Rate:</label>
+            <input type="number" class="form-control"
+                   id="rate{{ milk_record.id }}"
+                   name="rate"
+                   value="{{ milk_record.rate }}" />
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary"
+                    data-bs-dismiss="modal">Close</button>
+            <button type="submit" class="btn btn-success" data-bs-dismiss="modal">Update Record</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}

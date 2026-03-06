@@ -1,16 +1,20 @@
 from django.shortcuts import render, get_object_or_404
-from django.views.generic import ListView, CreateView, UpdateView
+from django.urls import reverse
+from django.views.generic import ListView, CreateView
+from django.views.generic.edit import UpdateView, DeleteView
 from .models import Month, MilkRecord, Year
 from django.views import View
 
 # Create your views here.
 
 class MilkHomeView(ListView):
+    """ Display all the years in ascending order """
     queryset = Year.objects.all().order_by('-created_at')
     template_name = 'index.html'
     context_object_name = 'years'
 
 class YearRecordDetail(ListView):
+    """ Display all the months of a year according to the date they were created """
     model = Month
     template_name = 'year-record-detail.html'
     context_object_name = 'months'
@@ -21,6 +25,7 @@ class YearRecordDetail(ListView):
         months = Month.objects.filter(year=year)
         return months
 
+    # Return the year itself to display in the heading
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         year_id = self.kwargs.get('year_id')
@@ -29,23 +34,36 @@ class YearRecordDetail(ListView):
         return context
     
 class MonthRecordDetail(ListView):
+    """ Display all the milk_records of a particular month """
     model = MilkRecord
     template_name = 'month-record-detail.html'
     context_object_name = 'milk_records'
 
+    # Sorting the milk_records according to their particular month using the 
+    # month's unique id
     def get_queryset(self):
         month_id = self.kwargs.get('month_id')
+
+        # Getting the month object
         month = get_object_or_404(Month, id=month_id)
+
+        #Sorting all the milk_records related to the month object
         milk_records = MilkRecord.objects.filter(month=month)
         return milk_records
     
+    # Getting the month and year that the milk_records belong to and sending them to the frontend
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         month_id = self.kwargs.get('month_id')
         month = get_object_or_404(Month, id=month_id)
         context["year"] = month.year
         context["month"] = month
+
+        # Filtering the milk_records by month to get the total_cost of milk of a month
         milk_records = MilkRecord.objects.filter(month=month)
+
+        # Loopinng through all the filtered records and adding their cost to the total_cost
+        # and returning it
         total_cost = 0
         for milk_record in milk_records:
             total_cost += milk_record.cost
@@ -53,9 +71,12 @@ class MonthRecordDetail(ListView):
         return context
 
 class AddMilkRecordView(CreateView):
+    """ Creating new milk_records for a particular month """
     model = MilkRecord
     fields = ['quantity']  # ensure quantity is validated
 
+    # Setting the month of the milk_record and ensuring that the rate matches with the
+    # default rate of the month
     def form_valid(self, form):
         month_id = self.request.POST.get('month_id')
         month = get_object_or_404(Month, id=month_id)
@@ -76,5 +97,43 @@ class AddMilkRecordView(CreateView):
 
 class MilkRecordUpdateView(UpdateView):
     model = MilkRecord
+    fields = ['quantity', 'rate']
 
+    def form_valid(self, form):
+        self.object = form.save()
+        month = self.object.month
+        # Check if the request is an HTMX request and if it is then return the partial
+        if self.request.headers.get('HX-Request') == 'true':
+            milk_records = MilkRecord.objects.filter(month=month)
+            total_cost = 0
+            for milk_record in milk_records:
+                total_cost += milk_record.cost
+            return render(self.request, 'partials/milk-records-partials.html', {"milk_records": milk_records, 'total_cost': total_cost})
+
+        # Else redirect normally
+        return super().form_valid(form)
     
+
+    def get_success_url(self):
+        return reverse('month-record-detail', kwargs={'month_id': self.object.month.id})
+
+class MilkRecordDeleteView(DeleteView):
+    model = MilkRecord
+
+    def delete(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        month = self.object.month
+        self.object.delete()
+        # Check if the request is an HTMX request and if it is then return the partial
+        if self.request.headers.get('HX-Request') == 'true':
+            milk_records = MilkRecord.objects.filter(month=month)
+            total_cost = 0
+            for milk_record in milk_records:
+                total_cost += milk_record.cost
+            return render(self.request, 'partials/milk-records-partials.html', {"milk_records": milk_records, 'total_cost': total_cost})
+
+        return super().delete(request, *args, **kwargs)
+
+    def get_success_url(self):
+        month_id = self.object.month.id
+        return reverse('month-record-detail', kwargs={'month_id': month_id})
