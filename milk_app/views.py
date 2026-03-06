@@ -96,6 +96,8 @@ class AddMilkRecordView(CreateView):
         return render(self.request, 'partials/milk-records-partials.html', {"milk_records": milk_records, 'total_cost': total_cost})
 
 class MilkRecordUpdateView(UpdateView):
+    """ Updating individual milk_records with the help of htmx"""
+
     model = MilkRecord
     fields = ['quantity', 'rate']
 
@@ -104,6 +106,8 @@ class MilkRecordUpdateView(UpdateView):
         month = self.object.month
         # Check if the request is an HTMX request and if it is then return the partial
         if self.request.headers.get('HX-Request') == 'true':
+            
+            # Recalculating the new total_cost
             milk_records = MilkRecord.objects.filter(month=month)
             total_cost = 0
             for milk_record in milk_records:
@@ -118,14 +122,20 @@ class MilkRecordUpdateView(UpdateView):
         return reverse('month-record-detail', kwargs={'month_id': self.object.month.id})
 
 class MilkRecordDeleteView(DeleteView):
+    """ Deleting individual milk_records """
+
     model = MilkRecord
 
     def delete(self, request, *args, **kwargs):
+
+        # Get the object to store its month and delete it afterwards
         self.object = self.get_object()
         month = self.object.month
         self.object.delete()
         # Check if the request is an HTMX request and if it is then return the partial
         if self.request.headers.get('HX-Request') == 'true':
+
+            # Recalculating the new total_cost
             milk_records = MilkRecord.objects.filter(month=month)
             total_cost = 0
             for milk_record in milk_records:
