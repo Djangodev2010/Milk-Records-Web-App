@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import MilkHomeView, YearRecordDetail, MonthRecordDetail, AddMilkRecordView, MilkRecordUpdateView, MilkRecordDeleteView
+from .views import MilkHomeView, YearRecordDetail, MonthRecordDetail, AddMilkRecordView, MilkRecordUpdateView, MilkRecordDeleteView, AddYearView, DeleteYearView
 
 urlpatterns = [
     # Homepage endpoint
@@ -7,6 +7,12 @@ urlpatterns = [
 
     # Year list endpoint
     path('year-record-detail/<int:year_id>/', YearRecordDetail.as_view(), name='year-record-detail'),
+
+    # Adding a new year endpoint
+    path('add-year/', AddYearView.as_view(), name='add-year'),
+
+    # Deleting year endpoint
+    path('delete-year/<int:pk>/', DeleteYearView.as_view(), name='delete-year'),
 
     # Month list of a particular year endpoint
     path('month-record-detail/<int:month_id>/', MonthRecordDetail.as_view(), name='month-record-detail'),

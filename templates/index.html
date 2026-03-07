@@ -3,30 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <title>Milk Records</title>
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-..." crossorigin="anonymous">
 </head>
 <body class="bg-light">
     <div class="container py-4">
         <a href="{% url "index" %}"><h1 class="mb-4">Milk Records</h1></a>
-
-        <!-- Example year section -->
-        {% for year in years %}
-        <a href="{% url "year-record-detail" year.id %}">
-            <div class="card mb-3">
-                <div class="card-header">
-                    <h2 class="h5 mb-0">{{year.name}}</h2>
-                </div>
-            </div>
-        </a>
-        {% endfor %}
-        <div class="card-footer text-end">
-                <button class="btn btn-success btn-sm">Add Year</button>
+        <div id="year-wrapper">
+        {% include "partials/year-partials.html" %}
         </div>
 
-        <!-- Additional year sections can be added similarly -->
+        <div class="modal fade" id="CreateYearModal" tabindex="-1" aria-labelledby="CreateYearLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+        <div class="modal-header">
+            <h1 class="modal-title fs-5" id="CreateYearLabel">Add New Record</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+            <form hx-post="{% url 'add-year' %}"
+                hx-target="#year-wrapper"
+                hx-swap="innerHTML"
+                hx-on="htmx:afterRequest: bootstrap.Modal.getInstance(document.getElementById(CreateYearModal)).hide()">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="col-form-label">Name:</label>
+                    <input type="text" class="form-control" name="name" value="202X" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success">Add Year</button>
+                </div>
+            </form>
+        </div>
+        </div>
     </div>
-
+    </div>
+    
+    <div class="card-footer text-end">
+        <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#CreateYearModal">Add Year</button>
+    </div>
+    </div>
     <!-- Bootstrap JS (optional) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-..." crossorigin="anonymous"></script>
 </body>

@@ -44,7 +44,7 @@ class MilkRecord(models.Model):
     """ MilkRecord model storing all the milk_records related to a particular month of a year"""
 
     month = models.ForeignKey(Month, on_delete=models.CASCADE)
-    quantity = models.IntegerField(default=0)
+    quantity = models.DecimalField(default=0, decimal_places=2, max_digits=6)
     rate = models.IntegerField(default=0, null=True, blank=True)
     cost = models.IntegerField(default=0, null=True, blank=True)
 

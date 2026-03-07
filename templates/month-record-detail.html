@@ -36,11 +36,11 @@
                 {% csrf_token %}
                 <div class="mb-3">
                     <label class="col-form-label">Quantity:</label>
-                    <input type="number" class="form-control" name="quantity" value=1 />
+                    <input type="number" step="0.5" class="form-control" name="quantity" value="1" />
                 </div>
                 <div class="mb-3">
                     <label class="col-form-label">Rate:</label>
-                    <input type="number" class="form-control" name="rate" value={{month.default_rate}} />
+                    <input type="number" step="0.01" class="form-control" name="rate" value="{{ month.default_rate }}" />
                 </div>
                 <input type="hidden" name="month_id" value="{{month.id}}">
                 <div class="modal-footer">

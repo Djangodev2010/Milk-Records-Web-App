@@ -1,0 +1,17 @@
+{% for year in years %}
+<div class="card mb-3 position-relative">
+    <div class="card-header">
+        <a href="{% url 'year-record-detail' year.id %}" class="text-decoration-none ">
+            <h2 class="h5 mb-0">
+                    {{ year.name }}
+            </h2>
+        </a>
+    </div>
+    <form method='post' action='{% url "delete-year" year.id %}'>
+        {% csrf_token %}
+        <div class="card-footer text-end">
+            <input type="submit" value="&#128465;" />
+        </div>
+    </form>
+</div>
+{% endfor %}

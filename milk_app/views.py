@@ -1,5 +1,5 @@
-from django.shortcuts import render, get_object_or_404
-from django.urls import reverse
+from django.shortcuts import render, get_object_or_404, redirect
+from django.urls import reverse_lazy, reverse
 from django.views.generic import ListView, CreateView
 from django.views.generic.edit import UpdateView, DeleteView
 from .models import Month, MilkRecord, Year
@@ -32,7 +32,29 @@ class YearRecordDetail(ListView):
         year = get_object_or_404(Year, id=year_id)
         context["year"] = year
         return context
+
+class AddYearView(CreateView):
+    model = Year
+    fields = ['name']
+    success_url = reverse_lazy('index')
+
+    def form_valid(self, form):
+        self.object = form.save()
+        # Check if the request is an HTMX request and if it is then return the partial
+        if self.request.headers.get('HX-Request') == 'true':
+            years = Year.objects.all()
+            return render(self.request, 'partials/year-partials.html', {"years": years})
+
+        # Else redirect normally
+        return super().form_valid(form)
+
+class DeleteYearView(DeleteView):
+    """ Delete a particular year """
+    model = Year
     
+    def get_success_url(self):
+        return reverse('index')
+
 class MonthRecordDetail(ListView):
     """ Display all the milk_records of a particular month """
     model = MilkRecord
@@ -69,11 +91,15 @@ class MonthRecordDetail(ListView):
             total_cost += milk_record.cost
         context["total_cost"] = total_cost
         return context
+    
+class AddMonthView(CreateView):
+    model = Month
+    fields = ['name', 'year']
 
 class AddMilkRecordView(CreateView):
     """ Creating new milk_records for a particular month """
     model = MilkRecord
-    fields = ['quantity']  # ensure quantity is validated
+    fields = ['quantity', 'rate']  # ensure quantity is validated
 
     # Setting the month of the milk_record and ensuring that the rate matches with the
     # default rate of the month
