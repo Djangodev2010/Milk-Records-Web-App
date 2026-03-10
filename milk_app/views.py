@@ -76,24 +76,43 @@ class YearMonthDetail(ListView):
         return context
 
 class AddMonthView(CreateView):
+    """ Add new months for a particular year """
     model = Month
     fields = ['name', 'default_rate']
     template_name = 'year-record-detail.html'
 
+    # Setting the month's year field equal to the year that the user currently is in
     def form_valid(self, form):
+        # Getting the year object with the id
         year_id = self.request.POST.get('year_id')
         year = Year.objects.get(id=year_id)
+
+        # Setting the relation between the new instance and the year
         form.instance.year = year
+
+        # Checking if the monnth already exists or not
         if Month.objects.filter(name=form.instance.name, year=year).exists():
+            #If month already exists then return an error to the template
             form.add_error('name', 'A month with that name already exists!')
             messages.error(self.request, 'Cannot create another month with the same name!')
             return self.form_invalid(form)
+        
+        # Else save the month object
         self.object = form.save()
+
+        # Checking if the request is an HTMX request
         if self.request.headers.get('HX-Request') == 'true':
+
+            # If it is then we will return the month partial instead of the entire template
+            # to update the page without refreshing with HTMX 
             months = Month.objects.filter(year=year)
             return render(self.request, 'partials/month-partials.html', context={'months': months, 'year': year})
+        
+        # Else just return to form_valid()
         return super().form_valid(form)
 
+    # Overriding the form_invalid() to return the partial in case of invalid form instead of
+    # the entire template if the request is an HTMX request
     def form_invalid(self, form):
         year_id = self.request.POST.get('year_id')
         year = Year.objects.get(id=year_id)
