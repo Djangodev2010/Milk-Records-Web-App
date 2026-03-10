@@ -7,7 +7,7 @@
             </h2>
         </a>
     </div>
-    <form method='post' action='{% url "delete-year" year.id %}'>
+    <form method="POST" action='{% url "delete-year" year.id %}'>
         {% csrf_token %}
         <div class="card-footer text-end">
             <input type="submit" value="&#128465;" />

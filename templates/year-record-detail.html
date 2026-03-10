@@ -31,7 +31,6 @@
                         hx-swap="innerHTML"
                         hx-on="htmx:afterRequest: bootstrap.Modal.getInstance(document.getElementById(CreateMonthModal)).hide(); bootstrap.Toast.getOrCreateInstance(document.querySelector('#errorToast')).show()">
                         {% csrf_token %}
-                        {% include "partials/message-partials.html" %}
                         <div class="mb-3">
                             <label for="month">Choose a month:</label>
                                 <select id="month" name="name">

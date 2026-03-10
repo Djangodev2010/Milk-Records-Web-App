@@ -19,6 +19,9 @@ class AddYearView(CreateView):
     success_url = reverse_lazy('index')
 
     def form_valid(self, form):
+        if Year.objects.filter(name=form.instance.name).exists():
+            messages.error(self.request, 'A similar year already exists!')
+            return self.form_invalid(form)
         self.object = form.save()
         # Check if the request is an HTMX request and if it is then return the partial
         if self.request.headers.get('HX-Request') == 'true':
@@ -27,11 +30,28 @@ class AddYearView(CreateView):
 
         # Else redirect normally
         return super().form_valid(form)
+    
+    def form_invalid(self, form):
+        years = Year.objects.all()
+        if self.request.headers.get('HX-Request') == 'true':
+            return render(self.request, 'partials/year-partials.html', context={'years': years})
+        return super().form_invalid(form)
+    
 
 class DeleteYearView(DeleteView):
     """ Delete a particular year """
     model = Year
     
+    def delete(self, request, *args, **kwargs):
+        year_id = request.POST.get('year_id')
+        year = Year.objects.get(id=year_id)
+        year.delete()
+        if request.headers.get('HX-Request'):
+            years = Year.objects.all()
+            return render(request, 'partials/year-partials.html', context={'years': years})
+
+        return super().delete(request, *args, **kwargs)
+
     def get_success_url(self):
         return reverse('index')
 
