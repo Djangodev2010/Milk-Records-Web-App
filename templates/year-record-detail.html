@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Milk Records - Year</title>
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
 </head>
@@ -12,32 +14,75 @@
         <a href="{% url "index" %}"><h1 class="mb-4">Milk Records - {{ year.name }}</h1></a>
 
         <!-- Months Section -->
-        <div class="row">
-            {% for month in months %}
-            <div class="col-md-4 mb-3">
-                <a href="{% url "month-record-detail" month.id %}" class="text-decoration-none">
-                    <div class="card h-100 shadow-sm">
-                        <div class="card-body">
-                            <h5 class="card-title">{{ month.name }}</h5>
-                            <p class="card-text">Records for {{ month.name }}</p>
+        <div class="row" id="month-wrapper">
+            {% include "partials/month-partials.html" %}
+        </div>
+
+        <div class="modal fade" id="CreateMonthModal" tabindex="-1" aria-labelledby="CreateMonthLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="CreateMonthLabel">Add New Record</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form hx-post="{% url 'add-month' %}"
+                        hx-target="#month-wrapper"
+                        hx-swap="innerHTML"
+                        hx-on="htmx:afterRequest: bootstrap.Modal.getInstance(document.getElementById(CreateMonthModal)).hide(); bootstrap.Toast.getOrCreateInstance(document.querySelector('#errorToast')).show()">
+                        {% csrf_token %}
+                        {% include "partials/message-partials.html" %}
+                        <div class="mb-3">
+                            <label for="month">Choose a month:</label>
+                                <select id="month" name="name">
+                                    <option value="January">January</option>
+                                    <option value="February">February</option>
+                                    <option value="March">March</option>
+                                    <option value="April">April</option>
+                                    <option value="May">May</option>
+                                    <option value="June">June</option>
+                                    <option value="July">July</option>
+                                    <option value="August">August</option>
+                                    <option value="September">September</option>
+                                    <option value="October">October</option>
+                                    <option value="November">November</option>
+                                    <option value="December">December</option>
+                                </select>
                         </div>
-                    </div>
-                </a>
+                        <div class="mb-3">
+                            <label class="col-form-label">Default Rate:</label>
+                            <input type="text" class="form-control" name="default_rate" value="60" />
+                        </div>
+
+                        <input type="hidden" name='year_id' value="{{year.id}}" />
+                        
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <input type="submit" class="btn btn-success" value="Add Month" />
+                        </div>
+                    </form>
+                </div>
+                </div>
             </div>
-            {% empty %}
-            <p class="text-muted">No months added yet for this year.</p>
-            {% endfor %}
         </div>
 
         <!-- Add Month Button -->
         <div class="text-end mt-4">
-            <a href="#" class="btn btn-success">
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#CreateMonthModal">
                 Add New Month
-            </a>
+            </button>
         </div>
     </div>
 
+
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    <script>
+        document.body.addEventListener('htmx:afterSwap', function(evt) {
+            evt.target.querySelectorAll('.toast').forEach(function (toastEl) {
+            new bootstrap.Toast(toastEl, { autohide: true, delay: 4000 }).show();
+            });
+        });
+    </script>
 </body>
 </html>

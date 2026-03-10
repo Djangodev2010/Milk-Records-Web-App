@@ -1,12 +1,12 @@
 from django.urls import path
-from .views import MilkHomeView, YearRecordDetail, MonthRecordDetail, AddMilkRecordView, MilkRecordUpdateView, MilkRecordDeleteView, AddYearView, DeleteYearView
+from .views import MilkHomeView, YearMonthDetail, MilkRecordDetail, AddMilkRecordView, MilkRecordUpdateView, MilkRecordDeleteView, AddYearView, DeleteYearView, AddMonthView
 
 urlpatterns = [
     # Homepage endpoint
     path('', MilkHomeView.as_view(), name='index'),
 
-    # Year list endpoint
-    path('year-record-detail/<int:year_id>/', YearRecordDetail.as_view(), name='year-record-detail'),
+    # Month list of a particular year endpoint
+    path('year-record-detail/<int:year_id>/', YearMonthDetail.as_view(), name='year-record-detail'),
 
     # Adding a new year endpoint
     path('add-year/', AddYearView.as_view(), name='add-year'),
@@ -14,8 +14,11 @@ urlpatterns = [
     # Deleting year endpoint
     path('delete-year/<int:pk>/', DeleteYearView.as_view(), name='delete-year'),
 
-    # Month list of a particular year endpoint
-    path('month-record-detail/<int:month_id>/', MonthRecordDetail.as_view(), name='month-record-detail'),
+    # milk_records of a particular month endpoint
+    path('month-record-detail/<int:month_id>/', MilkRecordDetail.as_view(), name='month-record-detail'),
+
+    # Adding month endpoint
+    path('add-month', AddMonthView.as_view(), name='add-month'),
 
     # Adding a new milk_record endpoint
     path('add-milk-record/', AddMilkRecordView.as_view(), name='add-milk-record'),

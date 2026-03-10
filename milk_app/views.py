@@ -3,7 +3,7 @@ from django.urls import reverse_lazy, reverse
 from django.views.generic import ListView, CreateView
 from django.views.generic.edit import UpdateView, DeleteView
 from .models import Month, MilkRecord, Year
-from django.views import View
+from django.contrib import messages
 
 # Create your views here.
 
@@ -12,26 +12,6 @@ class MilkHomeView(ListView):
     queryset = Year.objects.all().order_by('-created_at')
     template_name = 'index.html'
     context_object_name = 'years'
-
-class YearRecordDetail(ListView):
-    """ Display all the months of a year according to the date they were created """
-    model = Month
-    template_name = 'year-record-detail.html'
-    context_object_name = 'months'
-
-    def get_queryset(self):
-        year_id = self.kwargs.get('year_id')
-        year = get_object_or_404(Year, id=year_id)
-        months = Month.objects.filter(year=year)
-        return months
-
-    # Return the year itself to display in the heading
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        year_id = self.kwargs.get('year_id')
-        year = get_object_or_404(Year, id=year_id)
-        context["year"] = year
-        return context
 
 class AddYearView(CreateView):
     model = Year
@@ -55,7 +35,54 @@ class DeleteYearView(DeleteView):
     def get_success_url(self):
         return reverse('index')
 
-class MonthRecordDetail(ListView):
+class YearMonthDetail(ListView):
+    """ Display all the months of a year according to the date they were created """
+    model = Month
+    template_name = 'year-record-detail.html'
+    context_object_name = 'months'
+
+    def get_queryset(self):
+        year_id = self.kwargs.get('year_id')
+        year = get_object_or_404(Year, id=year_id)
+        months = Month.objects.filter(year=year)
+        return months
+
+    # Return the year itself to display in the heading
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        year_id = self.kwargs.get('year_id')
+        year = get_object_or_404(Year, id=year_id)
+        context["year"] = year
+        return context
+
+class AddMonthView(CreateView):
+    model = Month
+    fields = ['name', 'default_rate']
+    template_name = 'year-record-detail.html'
+
+    def form_valid(self, form):
+        year_id = self.request.POST.get('year_id')
+        year = Year.objects.get(id=year_id)
+        form.instance.year = year
+        if Month.objects.filter(name=form.instance.name, year=year).exists():
+            form.add_error('name', 'A month with that name already exists!')
+            messages.error(self.request, 'Cannot create another month with the same name!')
+            return self.form_invalid(form)
+        self.object = form.save()
+        if self.request.headers.get('HX-Request') == 'true':
+            months = Month.objects.filter(year=year)
+            return render(self.request, 'partials/month-partials.html', context={'months': months, 'year': year})
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        year_id = self.request.POST.get('year_id')
+        year = Year.objects.get(id=year_id)
+        if self.request.headers.get('HX-Request') == 'true':
+            months = Month.objects.filter(year=year)
+            return render(self.request, 'partials/month-partials.html', context={'months': months})
+        return super().form_invalid(form)
+
+class MilkRecordDetail(ListView):
     """ Display all the milk_records of a particular month """
     model = MilkRecord
     template_name = 'month-record-detail.html'
@@ -91,10 +118,6 @@ class MonthRecordDetail(ListView):
             total_cost += milk_record.cost
         context["total_cost"] = total_cost
         return context
-    
-class AddMonthView(CreateView):
-    model = Month
-    fields = ['name', 'year']
 
 class AddMilkRecordView(CreateView):
     """ Creating new milk_records for a particular month """
